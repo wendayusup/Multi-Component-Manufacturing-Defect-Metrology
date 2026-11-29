@@ -42,17 +42,17 @@ All styles MUST utilize CSS variables defined in `base.css`:
 - `html, body` MUST set `height: 100vh; overflow: hidden;` to maintain an all-in-one control console where operators can monitor feeds without vertical page displacement.
 - Responsive collapse: On displays `<= 1080px`, layout collapses gracefully into a scrollable single column.
 
-### 2.2 Top Navbar (`.app-navbar`)
+### 2.2 Multi-Page Shell & Top Navbar (`.app-navbar`)
+The application provides a consistent top navigation bar across three routes (`/` Landing Showcase, `/dashboard` Metrics Summary, `/inspection/<ring|bearing|plastic>` Inspection Workspace):
 1. **Left Branding**:
    - Title: `Automated Visual Inspection`
-   - Subtitle: `Manufacturing Defect Metrology Station`
+   - Subtitle: `CNN Surface Defect Metrology` / `Stasiun Metrologi Cacat Manufaktur`
    - Zero institutional logos (neutral enterprise presentation).
-2. **Center Module Switcher**:
-   - 3 Segmented Tabs: `Bearing Ring`, `Casting / Bearing`, `Plastic Defect`.
-   - Ring tab displays active green pulsing dot (`.nav-tab-dot-online`).
-   - Module tag pills: `Grad-CAM` on Casting, `Standby` on Plastic.
+2. **Center Navigation / Module Switcher**:
+   - Global pages: `Home` (`/`), `Dashboard` (`/dashboard`), `Inspection` (`/inspection/ring`).
+   - Within the Inspection workspace, 3 segmented module tabs: `Ring`, `Bearing`, `Plastic` — all three modules active (`READY`).
 3. **Right Action**:
-   - Model Benchmarks button (`#btnBenchmarksNav`) opens the Academic Evaluation (S2) modal with confusion matrix and training curves.
+   - Live system health badge (`#homeHealthBadge`, `#dashHealthBadge`, `#inspectHealthBadge`) plus quick navigation pills between `Home` and `Dashboard`.
 
 ---
 

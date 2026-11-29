@@ -321,47 +321,89 @@ def get_sample_image(sample_type, module_id="ring"):
     }), 404
 
 
-@api_bp.route("/analytics/ring/<analytic_type>", methods=["GET"])
-def get_ring_analytics(analytic_type):
-    """Serves Ring evaluation metrics and academic figures for S2 defense."""
-    results_dir = RING_DIR / "results"
-    if analytic_type == "confusion_matrix":
-        p = results_dir / "04_confusion_matrix.png"
-        if p.exists():
-            return send_file(str(p), mimetype="image/png")
-    elif analytic_type == "training_history":
-        p = results_dir / "03_training_history.png"
-        if p.exists():
-            return send_file(str(p), mimetype="image/png")
-    elif analytic_type == "correlation_matrix":
-        p = results_dir / "ring_correlation_matrix.png"
-        if p.exists():
-            return send_file(str(p), mimetype="image/png")
-    elif analytic_type == "statistical_dashboard":
-        p = results_dir / "ring_statistical_dashboard.png"
-        if p.exists():
-            return send_file(str(p), mimetype="image/png")
-    elif analytic_type == "s2_report":
-        return jsonify({
-            "status": "success",
-            "model_architecture": "Pure 7-Stage Deep CNN (Custom Layer-by-Layer PyTorch)",
-            "test_accuracy": "95.83%",
-            "defect_precision": "100.00%",
-            "defect_recall": "91.67%",
-            "f1_score": "0.9565",
-            "preprocessing": "512x512 CLAHE Grayscale",
-            "training_specs": {
-                "epochs": 20,
-                "optimizer": "Adam (lr=1e-3, cosine decay)",
-                "batch_size": 16,
-                "dataset_samples": 48
-            },
-            "metrology": {
-                "matrix_resolution": "512x512 (262,144 analytical cells)",
-                "clustering_algorithm": "Deterministic Anomaly Density Clustering (No-Blur Bounding Box)",
-                "disparity_calculation": "Residual subtraction against normal baseline"
-            }
-        })
+@api_bp.route("/analytics/<module_id>/<analytic_type>", methods=["GET"])
+def get_module_analytics(module_id, analytic_type):
+    """Serves academic evaluation metrics, correlation matrices, dashboards, and CSV summaries for ring, bearing, and plastic."""
+    mod = (module_id or "").lower()
+    if mod == "ring":
+        results_dir = RING_DIR / "results"
+        file_map = {
+            "confusion_matrix": (results_dir / "04_confusion_matrix.png", "image/png"),
+            "training_history": (results_dir / "03_training_history.png", "image/png"),
+            "correlation_matrix": (results_dir / "ring_correlation_matrix.png", "image/png"),
+            "statistical_dashboard": (results_dir / "ring_statistical_dashboard.png", "image/png"),
+            "summary_csv": (results_dir / "ring_statistical_summary.csv", "text/csv"),
+        }
+        if analytic_type in file_map:
+            p, mime = file_map[analytic_type]
+            if p.exists():
+                return send_file(str(p), mimetype=mime)
+        elif analytic_type in ("s2_report", "report"):
+            return jsonify({
+                "status": "success",
+                "model_architecture": "Pure 7-Stage Deep CNN (Custom Layer-by-Layer PyTorch)",
+                "test_accuracy": "95.83%",
+                "defect_precision": "100.00%",
+                "defect_recall": "91.67%",
+                "f1_score": "0.9565",
+                "preprocessing": "512x512 CLAHE Grayscale",
+                "training_specs": {
+                    "epochs": 15,
+                    "optimizer": "Adam (lr=0.0003, weight_decay=1e-4)",
+                    "batch_size": 16,
+                    "dataset_samples": 432
+                },
+                "metrology": {
+                    "matrix_resolution": "512x512 (262,144 analytical cells)",
+                    "clustering_algorithm": "Deterministic Anomaly Density Clustering (No-Blur Bounding Box)",
+                    "disparity_calculation": "Residual subtraction against normal baseline"
+                }
+            })
+    elif mod == "bearing":
+        results_dir = CASTING_DIR / "results"
+        file_map = {
+            "confusion_matrix": (results_dir / "bearing_confusion_matrix.png", "image/png"),
+            "correlation_matrix": (results_dir / "bearing_correlation_matrix.png", "image/png"),
+            "statistical_dashboard": (results_dir / "bearing_statistical_dashboard.png", "image/png"),
+            "summary_csv": (results_dir / "bearing_statistical_summary.csv", "text/csv"),
+        }
+        if analytic_type in file_map:
+            p, mime = file_map[analytic_type]
+            if p.exists():
+                return send_file(str(p), mimetype=mime)
+        elif analytic_type in ("s2_report", "report"):
+            return jsonify({
+                "status": "success",
+                "model_architecture": "Pure-NumPy Sequential CNN (Manual im2col + Grad-CAM 128x128)",
+                "test_accuracy": "96.95%",
+                "defect_precision": "98.28%",
+                "defect_recall": "96.61%",
+                "macro_f1": "0.9684",
+                "preprocessing": "64x64 Grayscale [0..1] + Quality Gate"
+            })
+    elif mod == "plastic":
+        results_dir = PLASTIC_DIR / "results"
+        file_map = {
+            "confusion_matrix": (results_dir / "plastic_confusion_matrix.png", "image/png"),
+            "correlation_matrix": (results_dir / "plastic_correlation_matrix.png", "image/png"),
+            "statistical_dashboard": (results_dir / "plastic_statistical_dashboard.png", "image/png"),
+            "summary_csv": (results_dir / "plastic_statistical_summary.csv", "text/csv"),
+        }
+        if analytic_type in file_map:
+            p, mime = file_map[analytic_type]
+            if p.exists():
+                return send_file(str(p), mimetype=mime)
+        elif analytic_type in ("s2_report", "report"):
+            return jsonify({
+                "status": "success",
+                "model_architecture": "Single-Class Feature Pyramid CNN (FPN Center & Geometry Heads + NMS)",
+                "test_accuracy": "100.00%",
+                "box_iou_30": "87.2%",
+                "box_iou_50": "72.8%",
+                "cutoff_threshold": 0.278,
+                "nms_iou": 0.45,
+                "preprocessing": "768x768 Scale-Preserved Canvas Padding"
+            })
 
     return jsonify({"error": "Analytic resource not found"}), 404
 

@@ -69,9 +69,11 @@ Pada proses manufaktur industri, pemeriksaan kualitas visual (*Quality Control* 
 ---
 
 ## 5. Metrik Keberhasilan (Success Metrics)
-- **Akurasi Model**:
-  - Ring: **95.83%** akurasi uji (presisi cacat **100%**).
-  - Casting / Bearing: **92.80%** akurasi uji.
+- **Akurasi & Lokalisasi Model**:
+  - Ring (`N=72`): **95.83%** akurasi uji (presisi cacat **100.00%**, recall **91.67%**, F1 **95.65%**).
+  - Casting / Bearing (`N=197`): **96.95%** akurasi uji (presisi cacat **98.28%**, recall **96.61%**, Macro F1 **96.84%**).
+  - Plastic (`N=40`): **100.00%** akurasi level citra (lokalisasi kotak: **IoU ≥ 0.3: 86.4%**, **IoU ≥ 0.5: 74.4%**).
+- **Dokumentasi Visual & Statistik**: Seluruh modul memiliki diagram arsitektur CNN (`*_cnn_architecture.png`), confusion matrix, matriks korelasi fitur, dashboard statistik 4-panel, serta ringkasan CSV di folder `results/` masing-masing.
 - **Keandalan Sistem**: Seluruh 16 kasus uji pada `tests/test_qa_suite.py` dan 34 unit test pada `model_development/bearing_inspection/tests` berstatus `OK`, serta kegagalan satu modul tidak menjatuhkan modul lain (*fault isolation*).
 
 ---
@@ -106,7 +108,7 @@ Aplikasi menggunakan arsitektur berlapis berbasis Python Flask:
 | **FR-04** | **Inspeksi Plastic Defect** | `PlasticAdapter` memproses citra dengan *scale-preserved padding* 768×768 melalui model FPN CNN (`plastic_defect_detector.pt`) dan NMS untuk menghasilkan prediksi dan visualisasi cacat. |
 | **FR-05** | **Inspeksi Lintas Modul (`inspect/all`)** | Endpoint `POST /api/v1/inspect/all` harus mampu menjalankan inspeksi berurutan pada modul aktif untuk satu citra input yang sama. |
 | **FR-06** | **Input Multi-Format & Preset** | Seluruh endpoint `/api/v1/inspect/*` harus menerima unggahan `multipart/form-data` (`file`) maupun JSON `base64`, serta menyediakan endpoint sampel `GET /api/sample/<module>/<defect|normal>`. |
-| **FR-07** | **Analitik & Benchmark Akademik** | Sistem menyediakan endpoint `GET /api/analytics/ring/<analytic_type>` untuk menyajikan plot *Confusion Matrix*, *Training History*, dan laporan benchmark. |
+| **FR-07** | **Analitik & Benchmark Akademik** | Sistem menyediakan endpoint `GET /api/analytics/<module_id>/<analytic_type>` untuk menyajikan plot *Confusion Matrix*, *Correlation Matrix*, *Statistical Dashboard*, ringkasan CSV, laporan benchmark (serta *Training History* untuk `ring`), dan setiap modul memiliki diagram arsitektur CNN di `results/`. |
 | **FR-08** | **Penanganan Input Rusak & Fault Isolation** | Sistem harus mengembalikan HTTP `400` untuk payload kosong atau *base64*/biner korup, serta mengembalikan `status: "error"` atau `"model_unavailable"` jika satu modul bermasalah tanpa menghentikan server. |
 
 ---
@@ -121,9 +123,11 @@ Setiap adapter wajib mengimplementasikan:
 ### 3.2 Daftar Endpoint REST API
 | Method | Endpoint | Fungsi |
 | :--- | :--- | :--- |
-| `GET` | `/` | Halaman utama aplikasi (*Single-Page Workspace*). |
+| `GET` | `/` | Halaman utama *showcase* aplikasi (*Landing Showcase*). |
+| `GET` | `/dashboard` | Halaman ringkasan metrik model & training untuk Ring, Bearing, dan Plastic. |
 | `GET` | `/inspection/ring` | Halaman workspace langsung pada tab Ring. |
 | `GET` | `/inspection/bearing` | Halaman workspace langsung pada tab Bearing. |
+| `GET` | `/inspection/plastic` | Halaman workspace langsung pada tab Plastic. |
 | `GET` | `/api/v1/health` | Status kesehatan server dan kesiapan semua model. |
 | `GET` | `/api/v1/modules` | Daftar modul inspeksi beserta kapabilitasnya. |
 | `POST` | `/api/v1/inspect/ring` | Menjalankan inspeksi Ring (parameter opsional: `grid_dim`, `sensitivity`). |
@@ -131,7 +135,8 @@ Setiap adapter wajib mengimplementasikan:
 | `POST` | `/api/v1/inspect/plastic` | Menjalankan inspeksi Plastic Defect. |
 | `POST` | `/api/v1/inspect/all` | Menjalankan inspeksi berurutan pada seluruh modul. |
 | `GET` | `/api/sample/<module>/<defect\|normal>` | Mengambil gambar sampel preset untuk pengujian. |
-| `GET` | `/api/analytics/ring/<analytic_type>` | Mengambil gambar/laporan evaluasi akademik modul Ring. |
+| `GET` | `/api/showcase/<module>/<defect\|normal>` | Mengambil gambar hasil inspeksi untuk galeri showcase. |
+| `GET` | `/api/analytics/<module>/<analytic_type>` | Mengambil gambar/CSV/laporan evaluasi akademik modul (`ring`, `bearing`, `plastic`). |
 
 ---
 

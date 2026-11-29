@@ -43,7 +43,7 @@ This document records key decisions, dataset findings, and assumptions made duri
     7. Dense: `4096 -> 64` -> ReLU.
     8. Dense: `64 -> 2` (logits for `[OK, Defective]`).
     9. Numerically stable Softmax (`x - max(x)` before exponentiation).
-- **Weight Serialization:** Stored as compressed NumPy arrays (`.npz`) paired with versioned metadata (`.json`).
+- **Weight Serialization:** Stored in unified checkpoint `weights/casting_cnn_v1.pt` (PyTorch tensor dictionary holding Pure-NumPy layer parameters + embedded SHA-256 & evaluation metadata, while retaining `.npz` fallback compatibility in `Sequential.load_weights`). See `results/bearing_cnn_architecture.png` for the full architecture & parameter summary (`263,586` parameters).
 
 ---
 

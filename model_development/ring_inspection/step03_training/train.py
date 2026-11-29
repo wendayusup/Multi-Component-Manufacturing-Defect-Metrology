@@ -8,7 +8,7 @@ Trains the Pure CNN architecture with strict reproducibility and stability:
 4. Employs Cross-Entropy Loss, Adam Optimizer with L2 Regularization (Weight Decay),
    and a dynamic Learning Rate Scheduler (ReduceLROnPlateau).
 5. Tracks both Validation Loss and Accuracy to prevent model over-sensitivity.
-6. Saves the optimal model checkpoint to saved_models/pure_cnn_best.pth.
+6. Saves the optimal model checkpoint to saved_models/pure_cnn_best.pt.
 7. Generates training performance curves saved to results/03_training_history.png.
 """
 
@@ -110,7 +110,7 @@ def train_model():
     best_val_loss = float("inf")
     best_val_acc = 0.0
     best_epoch = 0
-    best_model_path = SAVED_MODELS_DIR / "pure_cnn_best.pth"
+    best_model_path = SAVED_MODELS_DIR / "pure_cnn_best.pt"
 
     print("----------------------------------------------------------------------")
     print(f"{'Epoch':<10} | {'Train Loss':<12} | {'Train Acc':<12} | {'Val Loss':<12} | {'Val Acc':<10}")

@@ -58,7 +58,7 @@ class RingDefectDetector:
         Initializes the model, loads checkpoint weights, and sets eval mode.
         """
         self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.checkpoint_path = checkpoint_path or (PROJECT_ROOT / "saved_models" / "pure_cnn_best.pth")
+        self.checkpoint_path = checkpoint_path or (PROJECT_ROOT / "saved_models" / "pure_cnn_best.pt")
         
         if not self.checkpoint_path.exists():
             raise FileNotFoundError(

@@ -28,8 +28,8 @@ QUALITY_BLUR_THRESHOLD = 15.0
 
 CLASS_NAMES = ["OK", "Defective"]
 MODEL_VERSION = "casting-cnn-0.1.0"
-DEFAULT_WEIGHTS_FILE = WEIGHTS_DIR / "casting_cnn_v1.npz"
-DEFAULT_META_FILE = WEIGHTS_DIR / "casting_cnn_v1_meta.json"
+DEFAULT_WEIGHTS_FILE = WEIGHTS_DIR / "casting_cnn_v1.pt"
+DEFAULT_META_FILE = WEIGHTS_DIR / "casting_cnn_v1.pt"
 CONFIDENCE_THRESHOLD = 0.70
 
 DATABASE_PATH = DATA_DIR / "inspections.db"

@@ -49,8 +49,8 @@
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Bearing Test Accuracy</div>
-        <div class="kpi-value" style="color: #2563EB;">92.80%</div>
-        <div class="kpi-sub">Macro F1 92.80% • Recall 95.20%</div>
+        <div class="kpi-value" style="color: #2563EB;">96.95%</div>
+        <div class="kpi-sub">Macro F1 96.84% • Recall 96.61%</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">API Response Ping</div>
@@ -98,12 +98,12 @@
           </div>
           <div class="metric-rows">
             <div class="metric-row"><span>Input Resolution</span><span>64 × 64 Grayscale</span></div>
-            <div class="metric-row"><span>Epochs / Batch</span><span>10 / 32</span></div>
-            <div class="metric-row"><span>Optimizer / LR</span><span>Adam / 0.002</span></div>
-            <div class="metric-row"><span>Train / Test Samples</span><span>2,500 / 500</span></div>
-            <div class="metric-row"><span>Test Accuracy</span><span style="color:#2563EB;">92.80%</span></div>
-            <div class="metric-row"><span>Defective Prec / Rec</span><span>90.84% / 95.20%</span></div>
-            <div class="metric-row"><span>Macro F1-Score</span><span>92.80%</span></div>
+            <div class="metric-row"><span>Epochs / Batch</span><span>20 / 32 (4× Aug)</span></div>
+            <div class="metric-row"><span>Optimizer / LR</span><span>Adam / 0.002 (Step Decay)</span></div>
+            <div class="metric-row"><span>Train / Val / Test</span><span>3,636 / 194 / 197</span></div>
+            <div class="metric-row"><span>Test Accuracy</span><span style="color:#2563EB;">96.95%</span></div>
+            <div class="metric-row"><span>Defective Prec / Rec</span><span>98.28% / 96.61%</span></div>
+            <div class="metric-row"><span>Macro F1-Score</span><span>96.84%</span></div>
           </div>
         </div>
 
@@ -119,10 +119,10 @@
           <div class="metric-rows">
             <div class="metric-row"><span>Input Canvas</span><span>768 × 768 Scale-Preserved</span></div>
             <div class="metric-row"><span>Head Architecture</span><span>Center + Geometry Heads</span></div>
-            <div class="metric-row"><span>Confidence Threshold</span><span>0.278</span></div>
-            <div class="metric-row"><span>NMS IoU Threshold</span><span>0.45</span></div>
-            <div class="metric-row"><span>Random Seed</span><span>42</span></div>
-            <div class="metric-row"><span>Torch / NumPy</span><span>2.14.1 / 2.4.6</span></div>
+            <div class="metric-row"><span>Confidence / NMS IoU</span><span>0.278 / 0.45</span></div>
+            <div class="metric-row"><span>Test Samples (N=40)</span><span>20 Defect, 20 Normal (125 Boxes)</span></div>
+            <div class="metric-row"><span>Test Image Accuracy</span><span style="color:#059669;">100.0%</span></div>
+            <div class="metric-row"><span>Box IoU ≥ 0.3 / ≥ 0.5</span><span>87.2% / 72.8%</span></div>
             <div class="metric-row"><span>Output Mode</span><span>BBox + Defect Table</span></div>
           </div>
         </div>

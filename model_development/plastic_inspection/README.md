@@ -1,46 +1,65 @@
-# Web inspeksi plastik
+# Plastic Defect Inspection Module (`plastic_inspection`)
 
-Aplikasi Flask untuk checkpoint PlasticDefection_Detector.ipynb. Operator mengunggah foto asli (termasuk 1920 × 1080). Modul dari notebook menyesuaikan input, mendekode kotak, melakukan NMS, dan menggambar hasil pada koordinat foto yang sudah dikoreksi orientasinya. File upload diproses di memori.
+Modul deteksi cacat injeksi plastik berbasis **Single-Class Feature Pyramid Network (FPN) CNN** (`PlasticDetector`), terintegrasi ke platform `Unified_Inspection` melalui `unified_app/adapters/plastic_adapter.py`.
 
-## Pasang hasil Colab
+---
 
-1. Jalankan notebook hingga bagian 7. Buka folder run yang diinginkan di MyDrive/PlasticDefection/runs dan unduh plastic_web_model.zip.
-2. Ekstrak **isi** ZIP model ke folder models/ di sebelah app.py. Hasilnya harus berupa models/plastic_defect_detector.pt, models/detector.py dan models/environment.json. Gunakan detector.py dari run yang sama. Versi yang sesuai dengan notebook terlampir sudah disertakan.
-3. Periksa environment.json bila perlu menyamakan versi dengan Colab. requirements.txt menggunakan pasangan versi PyTorch dan torchvision untuk Python 3.11. Pilih wheel CPU untuk menjalankan inferensi tanpa GPU.
+## 1. Arsitektur & Spesifikasi Model
 
-## PyCharm di Windows
+- **Definisi Model & Decoder:** [models/detector.py](models/detector.py) (`213,477` trainable parameters)
+  - **Input Preprocessing:** EXIF transpose, konversi RGB, *scale-preserved letterbox canvas padding* ke `768×768` (warna padding `114,114,114`), margin refleksi `64 px` saat inferensi, normalisasi `/ 255.0`.
+  - **Multi-Scale FPN Backbone:**
+    - `fine` (`3→16 s=2`, `16→32 s=2`, `32→32 s=1`) → `(32, 192, 192)` (`14,416` param)
+    - `middle` (`32→48 s=2`, `48→48 s=1`) → `(48, 96, 96)` (`34,752` param), *bilinear upsample ×2*
+    - `deep` (`48→64 s=2`, `64→64 s=1`, `64→64 s=1`) → `(64, 48, 48)` (`101,760` param), *bilinear upsample ×4*
+  - **Feature Fusion (`fuse`):** Concat `144` channel @ `192×192` → `Conv2d(144→48, 3×3) + BatchNorm2d(48) + ReLU` (`62,304` param).
+  - **Dual Heads (`STRIDE=4`):**
+    - `center`: `Conv2d(48→1, 1×1)` + Sigmoid heatmap (`49` param, cutoff threshold `0.2781`).
+    - `geometry`: `Conv2d(48→4, 1×1)` (`196` param) memprediksi offset `(dx, dy)` dan dimensi kotak `(w, h)`.
+  - **Post-Processing:** Decode koordinat ke resolusi foto asli + Non-Maximum Suppression (`IoU = 0.45`, maks `100` kotak).
+- **Checkpoint & Environment:** `models/plastic_defect_detector.pt` (`876 KB`, Epoch `18`) dan `models/environment.json` (`torch 2.14.1+cu130`, `side=768`, `seed=42`), hasil ekspor dari notebook Google Colab `PlasticDefection_Detector.ipynb`.
 
-Ekstrak ZIP aplikasi dan buka folder PlasticDefectionWeb dengan Open Folder. Di terminal PowerShell folder tersebut jalankan:
+---
 
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
+## 2. Struktur Direktori
+
+```text
+plastic_inspection/
+├── models/
+│   ├── detector.py                    # Arsitektur PlasticDetector FPN CNN & NMS decoder
+│   ├── plastic_defect_detector.pt     # Checkpoint PyTorch terlatih (Epoch 18, 876 KB)
+│   └── environment.json               # Metadata versi environment Colab & seed
+├── dataset/                           # Dataset train, valid & test + _annotations.coco.json
+├── samples/                           # Sampel cepat defect & normal
+├── results/
+│   ├── plastic_cnn_architecture.png   # Diagram arsitektur FPN CNN
+│   ├── plastic_confusion_matrix.png   # Confusion matrix test set (N=40)
+│   ├── plastic_correlation_matrix.png # Matriks korelasi fitur Pearson (N=40)
+│   ├── plastic_statistical_dashboard.png # Dashboard performa 4-panel (N=40)
+│   └── plastic_statistical_summary.csv   # Rekap angka evaluasi per citra uji
+├── plastic_statistical_report.py      # Skrip generator evaluasi & grafik statistik lokal
+└── README.md
 ```
 
-Buka http://127.0.0.1:5000. Pilih foto JPG/PNG dan tekan Analisis foto. Hasil memuat kotak, confidence, koordinat dalam piksel, waktu proses dan tombol unduh. Uji dengan satu foto NOK dan satu foto OK dari run Colab yang sama untuk membandingkan hasil. Jika perlu meninjau detail kecil, unduh hasil resolusi penuh.
+---
 
-## PythonAnywhere
+## 3. Evaluasi Statistik Lokal (`plastic_statistical_report.py`)
 
-Upload folder aplikasi ke /home/USERNAME/PlasticDefectionWeb termasuk checkpoint. Dalam Bash console, buat virtualenv menggunakan versi Python yang juga dipilih pada tab Web. Contoh untuk Python 3.11:
+Untuk menjalankan ulang evaluasi pada dataset uji (`N=40`, `20` defect & `20` normal, `125` GT boxes) dan memperbarui grafik statistik di `results/`:
 
 ```bash
-cd ~/PlasticDefectionWeb
-mkvirtualenv --python=python3.11 plasticweb
-pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
-python -c "from app import load_bundle; print(load_bundle()[1:])"
+cd model_development/plastic_inspection
+python plastic_statistical_report.py
 ```
 
-Pilih Web → Add a new web app → Manual configuration. Isi Virtualenv dengan /home/USERNAME/.virtualenvs/plasticweb. Pada file WSGI yang ditautkan dari tab Web, gunakan kode berikut dengan username akun sendiri:
+---
 
-```python
-import sys
-sys.path.insert(0, '/home/USERNAME/PlasticDefectionWeb')
-from app import app as application
-```
+## 4. Ringkasan Hasil & Arsitektur (`results/`)
 
-Klik Reload. Uji upload lewat URL publik. Instalasi memerlukan akses ke wheel dan kuota disk yang cukup untuk PyTorch. Jika impor gagal, cek Error log pada tab Web serta interpreter virtualenv. Jika checkpoint diganti, reload aplikasi untuk memuat bobot dan ambang yang baru.
+![Plastic FPN CNN Architecture](results/plastic_cnn_architecture.png)
 
-Panduan hosting: https://help.pythonanywhere.com/pages/Flask/
+![Plastic Statistical Dashboard](results/plastic_statistical_dashboard.png)
+
+| Correlation Matrix (`N=40`) | Confusion Matrix (`N=40`) |
+| :---: | :---: |
+| ![Plastic Correlation Matrix](results/plastic_correlation_matrix.png) | ![Plastic Confusion Matrix](results/plastic_confusion_matrix.png) |

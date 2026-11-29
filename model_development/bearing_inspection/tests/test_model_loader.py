@@ -6,6 +6,7 @@ and test model fixture injection.
 import unittest
 from pathlib import Path
 import numpy as np
+import torch
 
 from app.model_loader import CastingModelManager
 from cnn.model import build_casting_cnn
@@ -16,7 +17,7 @@ class TestModelLoader(unittest.TestCase):
 
     def test_missing_weights_handled_gracefully(self):
         """TEST-009: Missing weights file reports model_unavailable without crashing."""
-        non_existent = Path("weights/non_existent_weights_xyz.npz")
+        non_existent = Path("weights/non_existent_weights_xyz.pt")
         mgr = CastingModelManager(weights_file=non_existent, auto_load=True)
 
         self.assertFalse(mgr.is_loaded)
@@ -29,10 +30,10 @@ class TestModelLoader(unittest.TestCase):
 
     def test_incompatible_weights_file_rejected(self):
         """TEST-010: Weights archive with shape mismatch is rejected safely."""
-        corrupt_path = Path("weights/corrupt_test_weights.npz")
+        corrupt_path = Path("weights/corrupt_test_weights.pt")
         try:
-            # Save corrupted weights with wrong dimensions
-            np.savez(corrupt_path, layer_0_param_0=np.zeros((10, 10, 10)))
+            # Save corrupted weights with wrong dimensions inside .pt checkpoint
+            torch.save({"weights": {"layer_0_param_0": torch.zeros((10, 10, 10))}}, corrupt_path)
             mgr = CastingModelManager(weights_file=corrupt_path, auto_load=True)
 
             self.assertFalse(mgr.is_loaded)

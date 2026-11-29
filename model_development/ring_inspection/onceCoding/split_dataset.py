@@ -1,66 +1,65 @@
-"""
-DATASET SPLITTING SCRIPT (TRAIN / VALIDATION / TEST)
-----------------------------------------------------
-Splits the augmented dataset based on unique sample IDs (01 to 24)
-to strictly prevent Data Leakage between subsets:
-- Sample IDs 01 - 17: Train Set (71%)      -> 17 samples x 9 = 153 images per class
-- Sample IDs 18 - 20: Validation Set (12.5%) -> 3 samples x 9 = 27 images per class
-- Sample IDs 21 - 24: Test Set (16.5%)       -> 4 samples x 9 = 36 images per class
-"""
+"""Membagi dataset teraugmentasi ke folder train (01-17), val (18-20), dan test (21-24)."""
 
-import os
-import shutil
-from pathlib import Path
+import shutil                # Library untuk menyalin file (copy2 mempertahankan metadata)
+from pathlib import Path     # Library untuk mengelola alamat folder/file
 
+# BASE_DIR = folder ring_inspection (naik 2 folder dari script ini)
 BASE_DIR = Path(__file__).resolve().parent.parent
-SPLIT_DIR = os.path.join(str(BASE_DIR), "dataset_split")
+RAW_DIR = BASE_DIR / "dataset_raw"      # Folder sumber berisi gambar hasil augmentasi
+SPLIT_DIR = BASE_DIR / "dataset_split"  # Folder tujuan hasil pembagian train/val/test
 
-# Define target split IDs per subset
-train_ids = [f"{i:02d}" for i in range(1, 18)]
-val_ids   = [f"{i:02d}" for i in range(18, 21)]
-test_ids  = [f"{i:02d}" for i in range(21, 25)]
+CATEGORIES = ["defect_ring", "normal_ring"]  # Nama 2 folder kelas
+EXTS = {".jpg", ".jpeg", ".png"}             # Ekstensi gambar yang diizinkan
 
-categories = [
-    {"folder": "defect_ring", "prefix": "defect"},
-    {"folder": "normal_ring", "prefix": "normal"}
-]
+# Aturan pembagian berdasarkan nomor ID sampel (01..24) agar tidak terjadi data leakage
+SPLITS = {
+    "train": set(range(1, 18)),  # ID 01 sampai 17 masuk ke train
+    "val": set(range(18, 21)),   # ID 18 sampai 20 masuk ke val
+    "test": set(range(21, 25)),  # ID 21 sampai 24 masuk ke test
+}
 
-print("=== STARTING DATASET DISTRIBUTION (TRAIN / VAL / TEST) ===")
 
-for cat in categories:
-    src_folder = os.path.join(BASE_DIR, cat["folder"])
-    prefix = cat["prefix"]
-    
-    files = [f for f in os.listdir(src_folder) if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
-    print(f"\nProcessing {cat['folder']} (Total: {len(files)} files)...")
-    
-    counts = {"train": 0, "val": 0, "test": 0}
-    
-    for f in files:
-        # File naming pattern: defect_01.jpg or defect_01_rot90.jpg
-        # Extract the 2-digit sample ID (e.g., '01')
-        parts = f.split("_")
-        if len(parts) >= 2:
-            sample_id = parts[1][:2]
-            src_file = os.path.join(src_folder, f)
-            
-            if sample_id in train_ids:
-                dst_file = os.path.join(SPLIT_DIR, "train", cat["folder"], f)
-                shutil.copy2(src_file, dst_file)
-                counts["train"] += 1
-            elif sample_id in val_ids:
-                dst_file = os.path.join(SPLIT_DIR, "val", cat["folder"], f)
-                shutil.copy2(src_file, dst_file)
-                counts["val"] += 1
-            elif sample_id in test_ids:
-                dst_file = os.path.join(SPLIT_DIR, "test", cat["folder"], f)
-                shutil.copy2(src_file, dst_file)
-                counts["test"] += 1
+def get_split(file_path):
+    parts = file_path.stem.split("_")  # Pecah nama file berdasarkan "_", misal "defect_01_rot90" -> ["defect", "01", "rot90"]
+    if len(parts) < 2 or not parts[1][:2].isdigit():  # Pastikan bagian kedua diawali 2 digit angka
+        return None  # Jika format nama tidak sesuai, kembalikan None (kosong)
+    sample_id = int(parts[1][:2])  # Ubah teks angka ("01") menjadi integer (1)
+    for split_name, ids in SPLITS.items():  # Cek nomor sampel masuk kelompok mana
+        if sample_id in ids:
+            return split_name  # Kembalikan "train", "val", atau "test"
+    return None
 
-    print(f"-> Successfully copied to dataset_split:")
-    print(f"   Train : {counts['train']} images")
-    print(f"   Val   : {counts['val']} images")
-    print(f"   Test  : {counts['test']} images")
-    print(f"   Total : {sum(counts.values())} images")
 
-print("\n=== DATASET DISTRIBUTION COMPLETED SUCCESSFULLY ===")
+def split_category(folder_name):
+    src_folder = RAW_DIR / folder_name  # Alamat folder sumber, misal .../dataset_raw/defect_ring
+    if not src_folder.exists():  # Cek apakah folder sumber ada
+        print(f"Directory not found: {src_folder}")
+        return
+
+    # Buat otomatis folder tujuan train/val/test jika belum ada
+    for split_name in SPLITS:
+        (SPLIT_DIR / split_name / folder_name).mkdir(parents=True, exist_ok=True)
+
+    counts = {"train": 0, "val": 0, "test": 0}  # Penghitung jumlah file per split
+    files = [p for p in src_folder.iterdir() if p.is_file() and p.suffix.lower() in EXTS]
+    print(f"\nProcessing {folder_name} ({len(files)} files)...")
+
+    for src in files:  # Loop semua gambar di folder sumber
+        target = get_split(src)  # Tentukan tujuan ("train", "val", atau "test")
+        if target:  # Jika tujuannya valid (bukan None)
+            shutil.copy2(src, SPLIT_DIR / target / folder_name / src.name)  # Salin file ke folder tujuan
+            counts[target] += 1  # Tambah hitungan sesuai folder tujuannya
+
+    print(f"-> Train: {counts['train']} | Val: {counts['val']} | Test: {counts['test']} | Total: {sum(counts.values())}")
+
+
+def main():
+    print("=== STARTING DATASET SPLIT ===")
+    for folder_name in CATEGORIES:  # Jalankan pembagian untuk defect_ring lalu normal_ring
+        split_category(folder_name)
+    print("\n=== COMPLETED ===")
+
+
+# Jalankan main() hanya jika file ini dieksekusi langsung
+if __name__ == "__main__":
+    main()

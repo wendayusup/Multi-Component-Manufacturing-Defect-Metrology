@@ -59,8 +59,11 @@ class CastingModelManager:
             model.load_weights(self.weights_file)
             self.model = model
 
-            # Load metadata if exists
-            if self.meta_file.exists():
+            # Load metadata embedded in .pt checkpoint first, or fallback to external JSON if present
+            embedded_meta = getattr(model, "loaded_metadata", None) or {}
+            if embedded_meta:
+                self.metadata = embedded_meta
+            elif self.meta_file and self.meta_file.suffix.lower() == ".json" and self.meta_file.exists():
                 with open(self.meta_file, "r", encoding="utf-8") as f:
                     self.metadata = json.load(f)
             else:

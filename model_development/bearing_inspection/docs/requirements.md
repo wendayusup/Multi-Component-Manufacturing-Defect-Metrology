@@ -1,6 +1,6 @@
 # Casting Defect Detector — MVP Requirements
 
-**Document status:** MVP implementation requirements  
+**Document status:** Standalone MVP implementation requirements (integrated into `Unified_Inspection`; see `results/bearing_cnn_architecture.png` & `weights/casting_cnn_v1.pt` for current artifacts)  
 **Basis:** Master Prompt and PRD/SRS documents  
 **Current scope:** Casting defect detection from uploaded image files only  
 **Out of scope:** Plastic detector, maintenance detector, camera capture, real-time video, YOLO/object detection, ERP/MES integration

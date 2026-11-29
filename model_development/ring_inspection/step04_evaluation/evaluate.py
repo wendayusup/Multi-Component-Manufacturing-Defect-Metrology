@@ -2,7 +2,7 @@
 STAGE 4: SCIENTIFIC MODEL EVALUATION & TESTING
 -----------------------------------------------
 Evaluates the best-trained Pure CNN model on the unseen Test Dataset (72 images):
-1. Loads optimal model checkpoint from saved_models/pure_cnn_best.pth.
+1. Loads optimal model checkpoint from saved_models/pure_cnn_best.pt.
 2. Performs deterministic inference on the Test set (36 defect vs 36 normal).
 3. Computes industrial-standard metrics:
    - Accuracy (%)
@@ -30,7 +30,7 @@ from step02_model_architecture.pure_cnn import PureCNN
 
 # Configuration
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-CHECKPOINT_PATH = PROJECT_ROOT / "saved_models" / "pure_cnn_best.pth"
+CHECKPOINT_PATH = PROJECT_ROOT / "saved_models" / "pure_cnn_best.pt"
 RESULTS_DIR = PROJECT_ROOT / "results"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 

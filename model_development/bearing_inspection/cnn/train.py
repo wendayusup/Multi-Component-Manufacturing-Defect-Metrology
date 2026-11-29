@@ -174,9 +174,7 @@ def train(
 
     # Save weights and metadata
     weights_path = Path(weights_path)
-    meta_path = Path(meta_path)
-    model.save_weights(weights_path)
-    weights_hash = compute_file_sha256(weights_path)
+    meta_path = Path(meta_path) if meta_path else weights_path
 
     metadata = {
         "model_version": config.MODEL_VERSION,
@@ -186,7 +184,6 @@ def train(
         "input_shape": [1, 64, 64],
         "class_names": config.CLASS_NAMES,
         "weights_file": weights_path.name,
-        "weights_sha256": weights_hash,
         "training_params": {
             "epochs": epochs,
             "batch_size": batch_size,
@@ -199,11 +196,19 @@ def train(
         "evaluation_metrics": metrics
     }
 
-    with open(meta_path, "w", encoding="utf-8") as f:
-        json.dump(metadata, f, indent=2)
+    model.save_weights(weights_path, metadata=metadata)
+    weights_hash = compute_file_sha256(weights_path)
+    metadata["weights_sha256"] = weights_hash
 
-    print(f"\nModel weights saved to : {weights_path}")
-    print(f"Model metadata saved to: {meta_path}")
+    if weights_path.suffix.lower() in {".pt", ".pth"}:
+        # Refresh checkpoint to include final file sha256 inside embedded metadata
+        model.save_weights(weights_path, metadata=metadata)
+        print(f"\nModel (.pt + metadata) saved to : {weights_path}")
+    else:
+        with open(meta_path, "w", encoding="utf-8") as f:
+            json.dump(metadata, f, indent=2)
+        print(f"\nModel weights saved to : {weights_path}")
+        print(f"Model metadata saved to: {meta_path}")
     print(f"SHA-256 Checksum       : {weights_hash}")
     print("=" * 65)
 

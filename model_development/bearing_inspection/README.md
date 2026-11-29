@@ -23,10 +23,10 @@ This application is built in strict adherence to the **Master Prompt** and **PRD
 
 ## 2. Quick Start
 
-### 2.1 Installation
-Clone the repository and install the minimal dependencies:
+### 2.1 Setup Directory
+Navigate into the standalone Casting/Bearing module folder and ensure dependencies are installed:
 ```bash
-cd D:\VibeCode\Casting_Detection
+cd model_development/bearing_inspection
 pip install -r requirements.txt
 ```
 
@@ -37,20 +37,21 @@ python audit_dataset.py
 ```
 
 ### 2.3 Offline Training (Optional / Pre-trained Included)
-A pre-trained model is already included in `weights/casting_cnn_v1.npz`. If you wish to retrain or experiment with different parameters:
+A pre-trained model is already included in `weights/casting_cnn_v1.pt` (unified Pure-NumPy weights + embedded SHA-256 & evaluation metadata, `20` epochs, `96.95%` test accuracy on `N=197`). If you wish to retrain or experiment with custom epochs (e.g., 5 epochs for demonstration):
 ```bash
-python cnn/train.py --epochs 5 --batch-size 32 --max-train 1000 --max-test 300
+python cnn/train.py --epochs 5 --batch-size 32 --max-train 1000 --max-test 300 --weights weights/demo_5ep.pt
 ```
-This script computes confusion matrices, per-class Precision/Recall/F1, and exports weights with SHA-256 verification to `weights/`.
+Or run the reproducible notebook `Bearing_PureNumPy_CNN_Training.ipynb`.
 
-### 2.4 Offline Model Evaluation
-Evaluate the active model weights on the test set:
+### 2.4 Offline Evaluation & Statistical Dashboard
+Evaluate the active model weights on the test set and regenerate all evaluation charts in `results/`:
 ```bash
 python cnn/evaluate.py --samples 200
+python bearing_statistical_report.py
 ```
 
 ### 2.5 Run the Web Application
-Start the local server:
+Start the local standalone server:
 ```bash
 python run_local.py
 ```
@@ -60,19 +61,31 @@ Open your web browser at **`http://127.0.0.1:5000`** to access the Casting Defec
 
 ## 3. Automated Testing
 
-Run the full test suite (32 unit & integration tests) covering upload validation, image quality checks, pure-NumPy CNN math, model loading, and API contracts:
+Run the full unit test suite (**34 tests**) covering upload validation, image quality checks, pure-NumPy CNN math, Grad-CAM localization, model loading, and API contracts:
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-All 32 tests pass out of the box with zero failures.
+All 34 tests pass out of the box with zero failures.
 
 ---
 
-## 4. API Endpoints
+## 4. Architecture & Statistical Results (`results/`)
 
-### 4.1 `POST /api/inspect/casting`
+![Bearing Pure-NumPy CNN Architecture](results/bearing_cnn_architecture.png)
+
+![Bearing Statistical Dashboard](results/bearing_statistical_dashboard.png)
+
+| Correlation Matrix (`N=197`) | Confusion Matrix (`N=197`) |
+| :---: | :---: |
+| ![Bearing Correlation Matrix](results/bearing_correlation_matrix.png) | ![Bearing Confusion Matrix](results/bearing_confusion_matrix.png) |
+
+---
+
+## 5. API Endpoints
+
+### 5.1 `POST /api/inspect/casting`
 Uploads a single casting image (`.jpg`, `.jpeg`, `.png`) for inspection.
 
 **Request:** `multipart/form-data` with field `image`.
@@ -106,21 +119,21 @@ Uploads a single casting image (`.jpg`, `.jpeg`, `.png`) for inspection.
 }
 ```
 
-### 4.2 `GET /api/history?limit=15`
+### 5.2 `GET /api/history?limit=15`
 Retrieves recent inspection history logs.
 
-### 4.3 `POST /api/inspections/<inspection_id>/review`
+### 5.3 `POST /api/inspections/<inspection_id>/review`
 Allows a quality control inspector to record a manual verification outcome (`VERIFIED_OK`, `VERIFIED_DEFECTIVE`, `ESCALATED_ENGINEERING`) and notes without overwriting the original AI prediction.
 
-### 4.4 `GET /api/model/status`
+### 5.4 `GET /api/model/status`
 Returns the status, version, and metadata of the currently loaded CNN model.
 
 ---
 
-## 5. Repository Structure
+## 6. Repository Structure
 
 ```text
-Casting_Detection/
+bearing_inspection/
 ├── app/
 │   ├── __init__.py           # Flask application factory
 │   ├── routes.py             # HTTP routes & REST API endpoints
@@ -131,12 +144,8 @@ Casting_Detection/
 │   ├── inference_service.py  # Inspection orchestration & decision gates
 │   ├── model_loader.py       # Weights loader & test model injector
 │   ├── storage.py            # SQLite database for audit history & operator notes
-│   ├── templates/
-│   │   ├── base.html         # Base responsive HTML layout
-│   │   └── index.html        # Main QC inspection dashboard
-│   └── static/
-│       ├── css/style.css     # Clean industrial QC styling
-│       └── js/app.js         # Vanilla JS drag-and-drop & API communication
+│   ├── templates/            # Base & main QC inspection dashboard
+│   └── static/               # CSS & Vanilla JS
 ├── cnn/
 │   ├── __init__.py
 │   ├── layers.py             # Conv2D (im2col), ReLU, MaxPool2D, Flatten, Dense
@@ -144,32 +153,31 @@ Casting_Detection/
 │   ├── losses.py             # Numerically stable Softmax & CrossEntropy
 │   ├── optimizer.py          # Adam & SGD optimizers
 │   ├── dataset_loader.py     # Offline dataset discovery & loader
-│   ├── train.py              # Offline training CLI
+│   ├── train.py              # Offline training CLI (supports --epochs)
+│   ├── localization.py       # Weakly-supervised Pure-NumPy Grad-CAM
 │   └── evaluate.py           # Offline evaluation & confusion matrix CLI
-├── dataset/                  # Local casting dataset directory
+├── Bearing_PureNumPy_CNN_Training.ipynb # Reproducible 20-epoch training notebook
+├── bearing_statistical_report.py        # Statistical dashboard & correlation generator
+├── casting_512x512/ & casting_data/ & dataset/ # Casting image datasets
 ├── data/                     # SQLite database & runtime data
-├── weights/                  # Trained weights (.npz) & metadata (.json)
-├── tests/
-│   ├── test_upload_validation.py
-│   ├── test_preprocessing.py
-│   ├── test_quality_check.py
-│   ├── test_cnn_layers.py
-│   ├── test_model_loader.py
-│   └── test_inference_api.py
+├── weights/                  # Unified .pt model checkpoint (casting_cnn_v1.pt)
+├── results/                  # bearing_cnn_architecture.png, confusion matrix,
+│                             # correlation matrix, statistical dashboard & CSV summary
+├── tests/                    # 34 automated unit tests
 ├── docs/
-│   ├── requirements.md       # Full requirements specification
+│   ├── requirements.md       # Standalone MVP requirements specification
 │   └── ASSUMPTIONS.md        # Technical assumptions & decisions
 ├── audit_dataset.py          # Dataset audit CLI tool
 ├── config.py                 # Central configuration
 ├── config.example.py         # Example configuration
-├── requirements.txt          # Minimal project dependencies
-├── run_local.py              # Server launcher
-└── README.md                 # Project documentation
+├── requirements/             # Archived MVP master prompt & initial PRD/SRS
+├── run_local.py              # Standalone server launcher
+└── README.md                 # Module documentation
 ```
 
 ---
 
-## 6. Disclaimer
+## 7. Disclaimer
 
 > **IMPORTANT:** This application is an experimental visual screening decision-support prototype. It does not replace formal certified quality control inspection procedures or certified non-destructive testing (NDT). All predictions must be reviewed by qualified quality assurance personnel.
 

@@ -100,7 +100,7 @@ class DefectLocalizer:
 
         # 2. Menentukan lokasi file bobot model terbaik hasil training (Stage 03)
         if checkpoint_path is None:
-            checkpoint_path = PROJECT_ROOT / "saved_models" / "pure_cnn_best.pth"
+            checkpoint_path = PROJECT_ROOT / "saved_models" / "pure_cnn_best.pt"
         self.checkpoint_path = Path(checkpoint_path)
 
         # 3. Inisialisasi arsitektur Pure CNN (in_channels=1 karena grayscale)

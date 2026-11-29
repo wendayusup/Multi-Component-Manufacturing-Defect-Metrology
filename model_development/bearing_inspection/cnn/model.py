@@ -5,6 +5,7 @@ Provides layer chaining, forward/backward execution, weight serialization, and p
 import os
 from pathlib import Path
 import numpy as np
+import torch
 
 from cnn.layers import Conv2D, ReLU, MaxPool2D, Flatten, Dense
 from cnn.losses import softmax
@@ -43,29 +44,39 @@ class Sequential:
     def get_trainable_layers(self):
         return [l for l in self.layers if len(l.get_params()) > 0]
 
-    def save_weights(self, filepath):
-        """Saves all layer parameters to a compressed .npz archive."""
+    def save_weights(self, filepath, metadata=None):
+        """Saves all layer parameters (and optional metadata) to a .pt checkpoint or .npz archive."""
         filepath = Path(filepath)
         filepath.parent.mkdir(parents=True, exist_ok=True)
 
         params_dict = {}
-        param_idx = 0
         for l_idx, layer in enumerate(self.layers):
             params = layer.get_params()
             for p_sub_idx, param in enumerate(params):
                 key = f"layer_{l_idx}_param_{p_sub_idx}"
                 params_dict[key] = param
-                param_idx += 1
 
-        np.savez_compressed(filepath, **params_dict)
+        if filepath.suffix.lower() in {".pt", ".pth"}:
+            payload = {
+                "weights": {k: torch.from_numpy(np.asarray(v).copy()) for k, v in params_dict.items()},
+                "architecture": "PureNumPyCastingCNN",
+                "input_shape": [1, 64, 64],
+            }
+            if metadata is not None:
+                payload["metadata"] = metadata
+            torch.save(payload, filepath)
+        else:
+            np.savez_compressed(filepath, **params_dict)
 
     def load_weights(self, filepath):
-        """Loads layer parameters from a .npz archive."""
+        """Loads layer parameters from a .pt checkpoint (or legacy .npz archive)."""
         filepath = Path(filepath)
         if not filepath.exists():
             raise FileNotFoundError(f"Model weights file not found: {filepath}")
 
-        with np.load(filepath) as data:
+        self.loaded_metadata = {}
+
+        def _apply_param_mapping(data_map):
             for l_idx, layer in enumerate(self.layers):
                 layer_params = layer.get_params()
                 if not layer_params:
@@ -73,9 +84,13 @@ class Sequential:
                 new_params = []
                 for p_sub_idx in range(len(layer_params)):
                     key = f"layer_{l_idx}_param_{p_sub_idx}"
-                    if key not in data:
+                    if key not in data_map:
                         raise KeyError(f"Missing parameter '{key}' in weights file: {filepath}")
-                    saved_arr = data[key]
+                    val = data_map[key]
+                    if isinstance(val, torch.Tensor):
+                        saved_arr = val.detach().cpu().numpy().copy()
+                    else:
+                        saved_arr = np.asarray(val)
                     expected_shape = layer_params[p_sub_idx].shape
                     if saved_arr.shape != expected_shape:
                         raise ValueError(
@@ -83,6 +98,19 @@ class Sequential:
                         )
                     new_params.append(saved_arr)
                 layer.set_params(new_params)
+
+        if filepath.suffix.lower() in {".pt", ".pth"}:
+            ckpt = torch.load(filepath, map_location="cpu", weights_only=False)
+            if isinstance(ckpt, dict) and "weights" in ckpt:
+                self.loaded_metadata = ckpt.get("metadata", {}) or {}
+                _apply_param_mapping(ckpt["weights"])
+            elif isinstance(ckpt, dict):
+                _apply_param_mapping(ckpt)
+            else:
+                raise ValueError(f"Unsupported .pt checkpoint structure in: {filepath}")
+        else:
+            with np.load(filepath) as data:
+                _apply_param_mapping(data)
 
 
 def build_casting_cnn(input_shape=(1, 64, 64), num_classes=2):
