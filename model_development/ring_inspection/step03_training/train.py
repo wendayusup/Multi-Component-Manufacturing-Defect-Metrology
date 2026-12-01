@@ -57,7 +57,7 @@ BATCH_SIZE = 16                                                       # Jumlah c
 IMAGE_SIZE = (512, 512)                                               # Resolusi input citra Grayscale CLAHE
 LEARNING_RATE = 0.0003                                                # Laju belajar awal Adam yang halus & stabil
 WEIGHT_DECAY = 1e-4                                                   # Regularisasi L2 untuk menekan overfitting
-EPOCHS = 15                                                           # Total epoch pelatihan optimal pada 512x512
+EPOCHS = 15                                                         # Total epoch pelatihan optimal pada 512x512
 RANDOM_SEED = 42                                                      # Nilai seed tetap untuk hasil deterministik
 
 # Hardware acceleration setup
